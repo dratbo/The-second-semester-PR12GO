@@ -1,189 +1,206 @@
-# Практическая работа №12
+<h1 align="center"> Привет! Я <a target="_blank"> Кармеев Артур из группы ЭФМО-01-25 </a> 
+<img src="https://github.com/blackcater/blackcater/raw/main/images/Hi.gif" height="32"/></h1>
+<h3 align="center"> Данная практика была странной :sunglasses: </h3>
 
-Сравнение REST и GraphQL на одной модели Task. Проект собран на базе ПЗ 11.
+<h3 align="center"> Практическая работа №12: Сравнение REST и GraphQL: разработка одного и того же функционала двумя способами </h3>
+
+
+Структура работы:
+
+    └── pz12-graphql-rest/
+        ├── .gitignore
+        ├── go.mod
+        ├── go.sum
+        ├── gqlgen.yml
+        ├── README.md
+        ├── server.go
+        ├── graph/
+        │   ├── generated.go
+        │   ├── resolver.go
+        │   ├── schema.graphqls
+        │   ├── schema.resolvers.go
+        │   └── model/
+        │       └── models_gen.go
+        ├── deploy/
+        │   └── docker-compose.yml
+        ├── .idea/
+        │   ├── .gitignore
+        │   ├── modules.xml
+        │   ├── pz12-graphql-rest.iml
+        │   ├── vcs.xml
+        │   └── workspace.xml
+        ├── .git/
+        ├── services/
+        │   └── tasks/
+        │       ├── .dockerignore
+        │       ├── Dockerfile
+        │       └── cmd/
+        │           └── tasks/
+        │               └── main.go
+        ├── internal/
+        │   ├── task/
+        │   │   ├── model.go
+        │   │   └── repo.go
+        │   ├── service/
+        │   │   └── task_service.go
+        │   └── httpapi/
+        │       └── handler.go
+        └── .github/
+            └── workflows/
+                └── ci.yml
+
+# В прошлой практической работе (pz11) был 8-ой шаг: Интеграция с существующим сервисом tasks. Это я к чему, в 11-ой практической я отчасти выполнил 12, поэтому просто CTRL C + CTRL V и немного корректировки. Это всё что я хотел сказать :speak_no_evil:
+
+
+## 1. Немного о работе
+
+Сравнение REST и GraphQL на одной модели Task. Проект собран на базе ПЗ 11, ну это я уже выше объяснил.
 
 REST — `go run ./services/tasks/cmd/tasks` (порт 8082)  
 GraphQL — `go run .` (порт 8080)
 
 Общий код: `internal/task`, `internal/service`. REST handlers в `internal/httpapi`, GraphQL в `graph/`.
 
-## Шаг 1. Сценарий сравнения
+## 2. Зафиксировать сравниваемый сценарий (взял сценарий как в методичке)
 
-Экран списка задач должен выводить поля id, title, done.
-
+«Экран списка задач должен выводить поля id, title, done.
 Экран деталей должен выводить поля id, title, description, done.
-
-Дополнительное действие — создание новой задачи.
+Дополнительное действие — создание новой задачи».
 
 Для сравнения REST и GraphQL:
 
-- список — GET /v1/tasks и query tasks (поля id, title, done)
-- детали — GET /v1/tasks/{id} и query task(id) (поля id, title, description, done)
-- создание — POST /v1/tasks и mutation createTask
-- обновление done — PATCH /v1/tasks/{id} и mutation updateTask
+- список — `GET /v1/tasks` и `query tasks` (поля `id`, `title`, `done`)
+- детали — `GET /v1/tasks/{id}` и `query task(id)` (поля `id`, `title`, `description`, `done`)
+- создание — `POST /v1/tasks` и `mutation createTask`
+- обновление done — `PATCH /v1/tasks/{id}` и `mutation updateTask`
 
 REST и GraphQL запускаются отдельно, у каждого свой in-memory репозиторий, но стартовые данные одинаковые (t_001, t_002).
 
-## Шаг 2. REST API
+## 3. Реализация REST-варианта
 
-GET /v1/tasks — список задач
+`GET /v1/tasks` — список задач
 
-GET /v1/tasks/{id} — одна задача, например GET /v1/tasks/t_001
+`GET /v1/tasks/{id}` — одна задача, например `GET /v1/tasks/t_001`
 
-POST /v1/tasks — создать задачу  
-Content-Type: application/json  
-тело: {"title":"...", "description":"..."}  
-ответ: созданная задача с id и done: false
+`POST /v1/tasks` — создать задачу  
+`Content-Type`: `application/json  `
+тело: `{"title":"...", "description":"..."} ` 
+ответ: созданная задача с `id` и `done: false`
 
-PATCH /v1/tasks/{id} — обновить задачу  
-тело: {"done": true} (можно и title, description)
+`PATCH /v1/tasks/{id}` — обновить задачу  
+тело: `{"done": true} (можно и title, description)`
 
-DELETE /v1/tasks/{id} — удалить задачу
+`DELETE /v1/tasks/{id}` — удалить задачу
 
-## Шаг 3. Примеры curl
+## 4. Примеры REST-запросов для отчёта
 
-Запуск REST:
+Запуск
 
-```
-go run ./services/tasks/cmd/tasks
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="512" alt="image" src="https://github.com/user-attachments/assets/9f40cb46-cb11-49fb-9509-3e88857b5b0c" /></td>
+  </tr>
+</table>
 
-Список:
+Получаем список задач
 
-```
-curl.exe -s http://localhost:8082/v1/tasks
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="518" alt="image" src="https://github.com/user-attachments/assets/85a691f1-e20c-40d9-9639-cfa4f9687406" /></td>
+  </tr>
+</table>
 
-Одна задача:
+Получаем одну задачу
 
-```
-curl.exe -s http://localhost:8082/v1/tasks/t_001
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="517" alt="image" src="https://github.com/user-attachments/assets/984fbd5b-facf-49b1-8b63-eeb7e9b12025" /></td>
+  </tr>
+</table>
 
-Создание (bash):
+Создание задачи 
 
-```
-curl -s -X POST http://localhost:8082/v1/tasks \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Compare REST and GraphQL","description":"PZ12"}'
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="518" alt="image" src="https://github.com/user-attachments/assets/1b0b7d2d-fac0-492e-8e2a-78ed8ba3aa4a" /></td>
+  </tr>
+</table>
 
-В PowerShell тело удобнее передать из файла:
+Обновление задачи
 
-```
-@'
-{"title":"Compare REST and GraphQL","description":"PZ12"}
-'@ | Set-Content -Path body.json -NoNewline
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="517" alt="image" src="https://github.com/user-attachments/assets/83a4cc2d-32d6-485b-a9b9-b89b5e31a6c7" /></td>
+  </tr>
+</table>
 
-curl.exe -s -X POST http://localhost:8082/v1/tasks -H "Content-Type: application/json" -d "@body.json"
-```
+Удаление задачи
 
-Обновление:
+<table cellpadding="10">
+  <tr>
+    <td><img width="1913" height="1014" alt="image" src="https://github.com/user-attachments/assets/1e40cd0d-0fba-4b09-b2d1-cdf27194298b" /></td>
+  </tr>
+</table>
 
-```
-curl -s -X PATCH http://localhost:8082/v1/tasks/t_001 \
-  -H "Content-Type: application/json" \
-  -d '{"done":true}'
-```
 
-Удаление:
 
-```
-curl.exe -s -X DELETE http://localhost:8082/v1/tasks/t_001
-```
+## 5. Реализация GraphQL-варианта
 
-## Шаг 4. GraphQL-запросы
 
-Запуск GraphQL (playground на http://localhost:8080/):
 
-```
-go run .
-```
+Запускаем
 
-Запросы выполняются в playground или через POST на http://localhost:8080/query
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="518" alt="image" src="https://github.com/user-attachments/assets/c4fba0f4-e91c-4a15-a92f-8d965e6408d3" /></td>
+  </tr>
+</table>
 
-Список задач (только id, title, done):
+Список задач
 
-```graphql
-query {
-  tasks {
-    id
-    title
-    done
-  }
-}
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="519" alt="image" src="https://github.com/user-attachments/assets/096f3ae9-03ee-4a7b-94a4-e87fe7b3c1a3" /></td>
+  </tr>
+</table>
 
-Одна задача:
+Одна задача 
 
-```graphql
-query GetTask($id: ID!) {
-  task(id: $id) {
-    id
-    title
-    description
-    done
-  }
-}
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="516" alt="image" src="https://github.com/user-attachments/assets/de26b029-4752-4fef-9f0e-8dc085872b74" /></td>
+  </tr>
+</table>
 
-Variables:
+Создание задачи
 
-```json
-{
-  "id": "t_001"
-}
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="518" alt="image" src="https://github.com/user-attachments/assets/33a0b33f-5fa0-4697-8cdc-7020487604e5" /></td>
+  </tr>
+</table>
 
-Создание задачи:
+Обновление задачи
 
-```graphql
-mutation Create($input: CreateTaskInput!) {
-  createTask(input: $input) {
-    id
-    title
-    description
-    done
-  }
-}
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="517" alt="image" src="https://github.com/user-attachments/assets/63f39208-2762-489b-89fd-62213fb8c493" /></td>
+  </tr>
+</table>
 
-Variables:
+Удаление задачи
 
-```json
-{
-  "input": {
-    "title": "Compare REST and GraphQL",
-    "description": "PZ12"
-  }
-}
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="1915" height="1017" alt="image" src="https://github.com/user-attachments/assets/d5d9cc80-be5b-47c3-9ece-a922713011db" /></td>
+  </tr>
+</table>
 
-Обновление задачи:
 
-```graphql
-mutation Update($id: ID!, $input: UpdateTaskInput!) {
-  updateTask(id: $id, input: $input) {
-    id
-    title
-    description
-    done
-  }
-}
-```
 
-Variables:
+## 6. Сравнение количества запросов
 
-```json
-{
-  "id": "t_001",
-  "input": {
-    "done": true
-  }
-}
-```
 
-## Шаг 5. Сравнение количества запросов
 
 Сценарий из шага 1: список задач → открыть детали t_001 → отметить done.
 
@@ -203,7 +220,7 @@ Variables:
 
 В этом сценарии количество обращений одинаковое — по 3. GraphQL сам по себе не уменьшает число запросов, если клиент всё равно делает три отдельные операции.
 
-GraphQL выигрывает не в количестве, а в том, что в каждом ответе можно запросить только нужные поля (см. шаг 6).
+GraphQL выигрывает не в количестве, а в том, что в каждом ответе можно запросить только нужные поля.
 
 ### Дополнительно: когда GraphQL даёт меньше запросов
 
@@ -226,10 +243,15 @@ query {
   }
 }
 ```
-
 Итого 1 HTTP-запрос. Разница заметна, когда клиенту нужны данные разной «глубины» для нескольких сущностей сразу.
 
-## Шаг 6. Сравнение объёма данных
+
+
+## 7. Сравнение объёма данных
+
+
+
+### Этот шаг я не особо понял что от меня требуется, помогла ИИ :frog:
 
 Сценарий: экран списка — клиенту нужны только id, title, done.
 
@@ -265,8 +287,20 @@ GraphQL-ответ меньше примерно на 29%, потому что �
 
 Здесь клиенту нужны все 4 поля. REST GET /v1/tasks/t_001 отдаёт ровно их.
 
-- REST — 197 байт
-- GraphQL task { id title description done } — 215 байт
+- REST — 176 байт
+<table cellpadding="10">
+  <tr>
+    <td><img width="1244" height="334" alt="image" src="https://github.com/user-attachments/assets/43e32ade-23b7-44a2-999a-87cffe29a043" /></td>
+  </tr>
+</table>
+
+- GraphQL task { id title description done } — 185 байт
+<table cellpadding="10">
+  <tr>
+    <td><img width="1763" height="253" alt="image" src="https://github.com/user-attachments/assets/87e562e7-1810-4756-b639-d0cb3ca72f1b" /></td>
+  </tr>
+</table>
+
 
 На одной задаче REST даже чуть компактнее, потому что у GraphQL есть обёртка data/task. Over-fetching здесь нет — оба варианта подходят.
 
@@ -274,37 +308,46 @@ GraphQL-ответ меньше примерно на 29%, потому что �
 
 Over-fetching виден на списке: REST всегда отдаёт полную модель Task, GraphQL позволяет ограничить набор полей под экран. На детальном экране разница в объёме небольшая.
 
-## Шаг 7. Сравнение обработки ошибок
+
+
+## 8. Сравнение обработки ошибок
+
+
 
 Разобраны три ситуации: задача не найдена, неверный формат данных, пустой title при создании.
 JWT в проекте не подключали — сценарий без авторизации не рассматривал.
 
-### 1. Несуществующая задача
+### Несуществующая задача
 
 REST:
 
-```
-GET /v1/tasks/unknown
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="515" alt="image" src="https://github.com/user-attachments/assets/2f22d014-f6ca-44c0-9db6-8b39c7e53a64" /></td>
+  </tr>
+</table>
 
 Ответ: HTTP 404 Not Found, тело text/plain — `task not found`
 
-GraphQL:
+GraphQL — query 
 
-```graphql
-query {
-  task(id: "unknown") {
-    id
-    title
-  }
-}
-```
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="513" alt="image" src="https://github.com/user-attachments/assets/e309ec8c-5237-4492-bb53-4d88b6c73c3c" /></td>
+  </tr>
+</table>
 
 Ответ: HTTP 200 OK
 
 ```
 {"data":{"task":null}}
 ```
+
+<table cellpadding="10">
+  <tr>
+    <td><img width="974" height="518" alt="image" src="https://github.com/user-attachments/assets/9afd0e15-2840-4e0b-a760-6f8498ed251b" /></td>
+  </tr>
+</table>
 
 Mutation updateTask с unknown id:
 
@@ -317,23 +360,50 @@ Mutation updateTask с unknown id:
 - GraphQL query — task: null при коде 200, это неочевидно без проверки data
 - GraphQL mutation — массив errors в JSON
 
-### 2. Неверный формат запроса
+### Неверный формат запроса
 
 REST POST /v1/tasks с телом not-json:
+<table cellpadding="10">
+  <tr>
+    <td><img width="1914" height="1010" alt="image" src="https://github.com/user-attachments/assets/2a71926c-9f57-477c-b251-5c0bda488858" /></td>
+  </tr>
+</table>
+
 
 HTTP 400 Bad Request, text/plain — `bad json`
 
+
+
 GraphQL POST /query с телом broken:
+<table cellpadding="10">
+  <tr>
+    <td><img width="1915" height="1018" alt="image" src="https://github.com/user-attachments/assets/b011fd79-a67a-4ee6-941b-33637d562ca5" /></td>
+  </tr>
+</table>
+
 
 HTTP 400 Bad Request, JSON с errors
 
-### 3. Пустой title при создании
+
+
+### Пустой title при создании
 
 REST POST {"title":"","description":"x"}:
+<table cellpadding="10">
+  <tr>
+    <td><img width="1910" height="1013" alt="image" src="https://github.com/user-attachments/assets/4aa1c182-7b1a-491c-a4db-1a2d24dfaf89" /></td>
+  </tr>
+</table>
+
 
 HTTP 400 Bad Request — `title is required`
 
 GraphQL createTask(input: { title: "" }) в нашей схеме проходит (String! не запрещает пустую строку на уровне GraphQL) — валидация слабее, чем в REST.
+<table cellpadding="10">
+  <tr>
+    <td><img width="1913" height="1018" alt="image" src="https://github.com/user-attachments/assets/c799c646-42e6-41e3-bc1c-6fa861dcc747" /></td>
+  </tr>
+</table>
 
 ### Вывод
 
@@ -341,20 +411,11 @@ REST проще для мониторинга: статус 404/400 сразу �
 GraphQL часто отдаёт 200 даже при ошибке бизнес-логики — нужно смотреть errors или проверять null в data.
 Для клиента REST-ошибки понятнее по HTTP-коду. GraphQL удобнее, когда все ответы в одном JSON-формате, но разбор errors сложнее.
 
-Команды для проверки:
 
-```
-curl.exe -i http://localhost:8082/v1/tasks/unknown
-curl.exe -i -X POST http://localhost:8082/v1/tasks -H "Content-Type: application/json" -d "not-json"
-```
 
-GraphQL (unknown task) — query в playground или через файл gql-unknown.json:
+## 9. Документирование и тестирование
 
-```
-{"query":"query { task(id: \"unknown\") { id title } }"}
-```
 
-## Шаг 8. Документирование и тестирование
 
 Полноценный Swagger/OpenAPI не подключали — сравнение на уровне подходов, как в методичке.
 
@@ -390,9 +451,15 @@ REST проще для старта: curl сразу работает, endpoints
 
 GraphQL удобнее для интерактивной отладки в Playground и когда нужно подбирать набор полей, но нужно знать синтаксис query/mutation и типы из schema.graphqls.
 
-Для отчёта: REST легче документировать списком URL и тестировать curl-ом; GraphQL — самодокументируемая схема и Playground, но порог входа выше.
+### Вывод
 
-## Шаг 9. Кэширование (концептуально)
+REST легче документировать списком URL и тестировать curl-ом; GraphQL — самодокументируемая схема и Playground, но порог входа выше.
+
+
+
+## 10. Кэширование
+
+
 
 Реализацию кэша в этом проекте не делали — только сравнение подходов.
 
@@ -426,7 +493,10 @@ GraphQL query { tasks { id title done } } и query { tasks { id title descriptio
 
 REST проще кэшировать стандартными средствами HTTP и reverse proxy. GraphQL требует кэширования на уровне приложения или клиента; единый endpoint усложняет классическое кэширование по URL.
 
-## Шаг 10. Итоговая сравнительная таблица
+
+
+
+## 11. Итоговая сравнительная таблица
 
 | Критерий | REST | GraphQL |
 |----------|------|---------|
@@ -451,7 +521,9 @@ REST проще для понимания и отладки: отдельные 
 
 Для учебного backend с простым CRUD REST оказался практичнее. GraphQL имеет смысл, когда у клиента разные экраны с разным набором полей и нужно уменьшить over-fetching или объединить данные в одном запросе. В нашем проекте оба подхода работают корректно, выбор зависит от задач клиента и инфраструктуры.
 
-## Контрольные вопросы
+
+
+## 12. Контрольные вопросы :face_with_diagonal_mouth:
 
 **1. В чём принципиальное отличие REST и GraphQL?**
 
@@ -492,3 +564,4 @@ GraphQL выгоден, когда у разных клиентов (web, mobile
 **10. Почему для учебных CRUD-сервисов REST часто оказывается проще?**
 
 CRUD хорошо ложится на HTTP-методы и понятные URL. Проще реализовать, протестировать curl-ом, описать в README или Swagger. Меньше зависимостей и порог входа ниже. GraphQL добавляет схему, codegen, playground, но для простого tasks-сервиса выигрыш невелик — как показала ПЗ 12, число запросов то же, а over-fetching на учебном масштабе некритичен.
+
